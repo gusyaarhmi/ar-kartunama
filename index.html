@@ -4,307 +4,990 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AR-Card | Portofolio Tim Interaktif</title>
-  
-  <!-- Import Library A-Frame & MindAR -->
+
+  <!-- Library A-Frame & MindAR -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-  
+
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
+    :root {
+      --accent: #38bdf8;
+      --accent2: #a78bfa;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --glass: rgba(15, 23, 42, 0.55);
+      --stroke: rgba(255, 255, 255, 0.18);
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     }
 
     body {
       overflow: hidden;
       background-color: #09090b;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    /* Header UI Overlay */
+    /* ---------- Efek kaca (dipakai header, status, loader) ---------- */
+    .glass {
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)),
+        var(--glass);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--stroke);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    /* ---------- Header ---------- */
     .ar-header {
       position: fixed;
       top: 16px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 999;
-      background: rgba(15, 23, 42, 0.75);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 18px 8px 10px;
       border-radius: 999px;
       color: #f8fafc;
-      text-align: center;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
       width: max-content;
       max-width: 90%;
+      pointer-events: none;
+    }
+
+    .ar-header .logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0b1220;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
     }
 
     .ar-header h1 {
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      color: #38bdf8;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      line-height: 1.1;
     }
 
     .ar-header p {
-      font-size: 11px;
+      font-size: 10.5px;
+      font-weight: 500;
       color: #cbd5e1;
       margin-top: 2px;
     }
 
-    /* Footer Instruction UI */
-    .ar-footer {
+    /* ---------- Bingkai pemindai ---------- */
+    .scan {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: min(74vw, 440px);
+      aspect-ratio: 1.7 / 1;
+      transform: translate(-50%, -50%);
+      z-index: 900;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .scan i {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border: 4px solid rgba(255, 255, 255, 0.92);
+      border-radius: 8px;
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
+    }
+    .scan i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+    .scan i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+    .scan i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+    .scan i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+
+    .scan b {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 3px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      box-shadow: 0 0 14px var(--accent);
+      animation: sweep 2.2s ease-in-out infinite;
+    }
+
+    @keyframes sweep {
+      0%   { top: 8%; }
+      50%  { top: 90%; }
+      100% { top: 8%; }
+    }
+
+    body.found .scan {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    /* ---------- Status / petunjuk dinamis ---------- */
+    .status {
       position: fixed;
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 999;
-      background: rgba(15, 23, 42, 0.75);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 12px;
       padding: 10px 18px;
-      border-radius: 16px;
+      border-radius: 18px;
       color: #e2e8f0;
-      font-size: 12px;
-      text-align: center;
       width: max-content;
-      max-width: 88%;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      max-width: 90%;
+      pointer-events: none;
+      transition: transform 0.35s ease;
+    }
+
+    .status .dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      color: var(--warn);
+      background: currentColor;
+      animation: pulse 1.6s infinite;
+    }
+
+    body.found .status .dot { color: var(--ok); }
+    body.found .status { transform: translateX(-50%) translateY(-4px); }
+
+    .status .main {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .status .sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 currentColor; }
+      70%  { box-shadow: 0 0 0 9px transparent; }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+
+    /* ---------- Layar loading ---------- */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      color: #e2e8f0;
+      background:
+        radial-gradient(900px 600px at 15% 10%, rgba(56, 189, 248, 0.2), transparent 60%),
+        radial-gradient(900px 600px at 90% 100%, rgba(167, 139, 250, 0.2), transparent 60%),
+        #09090b;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #loader.hide {
+      opacity: 0;
+      visibility: hidden;
       pointer-events: none;
     }
 
-    .ar-footer span {
-      color: #38bdf8;
-      font-weight: 600;
+    #loader .spinner {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.12);
+      border-top-color: var(--accent);
+      border-right-color: var(--accent2);
+      animation: spin 0.9s linear infinite;
     }
+
+    #loader h2 { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+    #loader p  { font-size: 12.5px; color: #94a3b8; max-width: 320px; line-height: 1.5; }
+
+    #loader button {
+      display: none;
+      margin-top: 6px;
+      padding: 10px 22px;
+      border: 0;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0b1220;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      cursor: pointer;
+    }
+
+    #loader.error .spinner { display: none; }
+    #loader.error button   { display: inline-block; }
+    #loader.error h2       { color: #fda4af; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
 
-  <!-- UI Overlay Atas -->
-  <div class="ar-header">
-    <h1>AR-CARD PORTFOLIO</h1>
-    <p>Professional Digital Identity</p>
+  <!-- Layar loading -->
+  <div id="loader">
+    <div class="spinner"></div>
+    <h2 id="loaderTitle">Menyiapkan AR...</h2>
+    <p id="loaderText">Izinkan akses kamera saat diminta oleh browser.</p>
+    <button type="button" onclick="location.reload()">Muat ulang</button>
   </div>
 
-  <!-- UI Overlay Bawah -->
-  <div class="ar-footer">
-    Arahkan kamera ke <span>Kartu Nama</span> &amp; ketuk ikon untuk interaksi
+  <!-- Header -->
+  <div class="ar-header glass">
+    <div class="logo">AR</div>
+    <div>
+      <h1>AR-CARD PORTFOLIO</h1>
+      <p>Professional Digital Identity</p>
+    </div>
   </div>
 
-  <!-- Scene WebAR MindAR -->
-  <a-scene 
-    mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.0001; filterBeta: 0.001;" 
-    color-space="sRGB" 
-    renderer="colorManagement: true, physicallyCorrectLights" 
-    vr-mode-ui="enabled: false" 
+  <!-- Bingkai pemindai -->
+  <div class="scan"><i></i><i></i><i></i><i></i><b></b></div>
+
+  <!-- Status dinamis -->
+  <div class="status glass">
+    <span class="dot"></span>
+    <div>
+      <div class="main" id="statusMain">Arahkan kamera ke Kartu Nama</div>
+      <div class="sub" id="statusSub">Pastikan kartu terlihat jelas dan cukup cahaya</div>
+    </div>
+  </div>
+
+  <!-- Scene WebAR MindAR (UI bawaan MindAR dimatikan, diganti UI di atas) -->
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.0001; filterBeta: 0.001; uiLoading: no; uiScanning: no; uiError: no;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false">
-    
-    <a-assets>
-      <!-- Foto Profil 5 Anggota -->
-      <img id="foto-alifa" src="./foto-alifa.png" />
-      <img id="foto-aura" src="./foto-aura.JPEG" />
-      <img id="foto-fiki" src="./foto-fiki.jpeg" />
-      <img id="foto-piki" src="./foto-piki.jpeg" />
-      <img id="foto-raihan" src="./foto-raihan.png" />
 
-      <!-- Ikon Tombol Interaktif -->
-      <img id="btn-wa" src="https://cdn-icons-png.flaticon.com/512/733/733585.png" />
-      <img id="btn-linkedin" src="https://cdn-icons-png.flaticon.com/512/174/174857.png" />
-      <img id="btn-instagram" src="https://cdn-icons-png.flaticon.com/512/174/174855.png" />
-      <img id="btn-cv" src="https://cdn-icons-png.flaticon.com/512/337/337946.png" />
-    </a-assets>
-
-    <!-- Kamera dengan Raycaster untuk Deteksi Sentuhan Layar -->
+    <!-- Kamera dengan Raycaster untuk deteksi sentuhan layar -->
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse" raycaster="far: 10000; objects: .clickable"></a-camera>
 
-    <!-- ===================================================================== -->
-    <!-- TARGET 0: ALIFA GUSTIA RAHMI                                          -->
-    <!-- ===================================================================== -->
-    <a-entity mindar-image-target="targetIndex: 0">
-      <a-plane position="0 0 -0.02" width="1.15" height="0.65" color="#0f172a" opacity="0.92"></a-plane>
-      <a-plane position="0 0.315 -0.01" width="1.15" height="0.02" color="#38bdf8"></a-plane>
-
-      <a-entity animation="property: position; to: 0 0.025 0; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true">
-        <a-plane position="-0.33 0.02 0" width="0.42" height="0.42" color="#38bdf8"></a-plane>
-        <a-image src="#foto-alifa" position="-0.33 0.02 0.01" width="0.39" height="0.39"></a-image>
-      </a-entity>
-
-      <a-text value="Alifa Gustia Rahmi" position="-0.08 0.17 0.01" color="#ffffff" align="left" width="1.45" font="roboto"></a-text>
-      <a-text value="UI/UX Designer" position="-0.08 0.09 0.01" color="#38bdf8" align="left" width="1.1" font="roboto"></a-text>
-      <a-plane position="0.21 0.03 0.01" width="0.58" height="0.005" color="#334155"></a-plane>
-
-      <!-- Tombol 1: WhatsApp -->
-      <a-entity position="0.00 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://wa.me/6281998341269', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-wa" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://wa.me/6281998341269', '_blank')"></a-image>
-        <a-text value="WhatsApp" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <!-- Tombol 2: LinkedIn -->
-      <a-entity position="0.21 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://www.linkedin.com/in/alifa-gustia-rahmi-804654270/', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-linkedin" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://www.linkedin.com/in/alifa-gustia-rahmi-804654270/', '_blank')"></a-image>
-        <a-text value="LinkedIn" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <!-- Tombol 3: CV PDF -->
-      <a-entity position="0.42 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('./cv-alifa.pdf', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-cv" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('./cv-alifa.pdf', '_blank')"></a-image>
-        <a-text value="Lihat CV" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-    </a-entity>
-
-    <!-- ===================================================================== -->
-    <!-- TARGET 1: AURA ALIMA THUFAILAH                                        -->
-    <!-- ===================================================================== -->
-    <a-entity mindar-image-target="targetIndex: 1">
-      <a-plane position="0 0 -0.02" width="1.15" height="0.65" color="#0f172a" opacity="0.92"></a-plane>
-      <a-plane position="0 0.315 -0.01" width="1.15" height="0.02" color="#38bdf8"></a-plane>
-
-      <a-entity animation="property: position; to: 0 0.025 0; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true">
-        <a-plane position="-0.33 0.02 0" width="0.42" height="0.42" color="#38bdf8"></a-plane>
-        <a-image src="#foto-aura" position="-0.33 0.02 0.01" width="0.39" height="0.39"></a-image>
-      </a-entity>
-
-      <a-text value="Aura Alima Thufailah" position="-0.08 0.17 0.01" color="#ffffff" align="left" width="1.45" font="roboto"></a-text>
-      <a-text value="UI/UX Designer" position="-0.08 0.09 0.01" color="#38bdf8" align="left" width="1.1" font="roboto"></a-text>
-      <a-plane position="0.21 0.03 0.01" width="0.58" height="0.005" color="#334155"></a-plane>
-
-      <a-entity position="0.00 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://wa.me/6281111160365', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-wa" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://wa.me/6281111160365', '_blank')"></a-image>
-        <a-text value="WhatsApp" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <a-entity position="0.21 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://www.instagram.com/auraathflh?obrf=NDNqb21tOXBka3F3', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-instagram" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://www.instagram.com/auraathflh?obrf=NDNqb21tOXBka3F3', '_blank')"></a-image>
-        <a-text value="Instagram" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <a-entity position="0.42 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('./cv-aura.pdf', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-cv" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('./cv-aura.pdf', '_blank')"></a-image>
-        <a-text value="Lihat CV" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-    </a-entity>
-
-    <!-- ===================================================================== -->
-    <!-- TARGET 2: FIKI HARYONO                                                -->
-    <!-- ===================================================================== -->
-    <a-entity mindar-image-target="targetIndex: 2">
-      <a-plane position="0 0 -0.02" width="1.15" height="0.65" color="#0f172a" opacity="0.92"></a-plane>
-      <a-plane position="0 0.315 -0.01" width="1.15" height="0.02" color="#38bdf8"></a-plane>
-
-      <a-entity animation="property: position; to: 0 0.025 0; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true">
-        <a-plane position="-0.33 0.02 0" width="0.42" height="0.42" color="#38bdf8"></a-plane>
-        <a-image src="#foto-fiki" position="-0.33 0.02 0.01" width="0.39" height="0.39"></a-image>
-      </a-entity>
-
-      <a-text value="Fiki Haryono" position="-0.08 0.17 0.01" color="#ffffff" align="left" width="1.45" font="roboto"></a-text>
-      <a-text value="UI/UX Designer" position="-0.08 0.09 0.01" color="#38bdf8" align="left" width="1.1" font="roboto"></a-text>
-      <a-plane position="0.21 0.03 0.01" width="0.58" height="0.005" color="#334155"></a-plane>
-
-      <a-entity position="0.00 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://wa.me/6285794345930', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-wa" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://wa.me/6285794345930', '_blank')"></a-image>
-        <a-text value="WhatsApp" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <a-entity position="0.21 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://www.instagram.com/fikihryn_?rpxt=OXJzYzc5Nzc3bHA3', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-instagram" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://www.instagram.com/fikihryn_?rpxt=OXJzYzc5Nzc3bHA3', '_blank')"></a-image>
-        <a-text value="Instagram" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <a-entity position="0.42 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('./cv-fiki.pdf', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-cv" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('./cv-fiki.pdf', '_blank')"></a-image>
-        <a-text value="Lihat CV" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-    </a-entity>
-
-    <!-- ===================================================================== -->
-    <!-- TARGET 3: PIKI ALPIAN                                                 -->
-    <!-- ===================================================================== -->
-    <a-entity mindar-image-target="targetIndex: 3">
-      <a-plane position="0 0 -0.02" width="1.15" height="0.65" color="#0f172a" opacity="0.92"></a-plane>
-      <a-plane position="0 0.315 -0.01" width="1.15" height="0.02" color="#38bdf8"></a-plane>
-
-      <a-entity animation="property: position; to: 0 0.025 0; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true">
-        <a-plane position="-0.33 0.02 0" width="0.42" height="0.42" color="#38bdf8"></a-plane>
-        <a-image src="#foto-piki" position="-0.33 0.02 0.01" width="0.39" height="0.39"></a-image>
-      </a-entity>
-
-      <a-text value="Piki Alpian" position="-0.08 0.17 0.01" color="#ffffff" align="left" width="1.45" font="roboto"></a-text>
-      <a-text value="UI/UX Designer" position="-0.08 0.09 0.01" color="#38bdf8" align="left" width="1.1" font="roboto"></a-text>
-      <a-plane position="0.21 0.03 0.01" width="0.58" height="0.005" color="#334155"></a-plane>
-
-      <a-entity position="0.00 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://wa.me/6285793630448', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-wa" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://wa.me/6285793630448', '_blank')"></a-image>
-        <a-text value="WhatsApp" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <a-entity position="0.21 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://www.linkedin.com/in/pikialpian/', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-linkedin" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://www.linkedin.com/in/pikialpian/', '_blank')"></a-image>
-        <a-text value="LinkedIn" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <a-entity position="0.42 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('./cv-piki.pdf', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-cv" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('./cv-piki.pdf', '_blank')"></a-image>
-        <a-text value="Lihat CV" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-    </a-entity>
-
-    <!-- ===================================================================== -->
-    <!-- TARGET 4: MUHAMMAD RAIHAN FIRDAUS K.                                  -->
-    <!-- ===================================================================== -->
-    <a-entity mindar-image-target="targetIndex: 4">
-      <a-plane position="0 0 -0.02" width="1.15" height="0.65" color="#0f172a" opacity="0.92"></a-plane>
-      <a-plane position="0 0.315 -0.01" width="1.15" height="0.02" color="#38bdf8"></a-plane>
-
-      <a-entity animation="property: position; to: 0 0.025 0; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true">
-        <a-plane position="-0.33 0.02 0" width="0.42" height="0.42" color="#38bdf8"></a-plane>
-        <a-image src="#foto-raihan" position="-0.33 0.02 0.01" width="0.39" height="0.39"></a-image>
-      </a-entity>
-
-      <a-text value="M. Raihan Firdaus K." position="-0.08 0.17 0.01" color="#ffffff" align="left" width="1.45" font="roboto"></a-text>
-      <a-text value="UI/UX Designer" position="-0.08 0.09 0.01" color="#38bdf8" align="left" width="1.1" font="roboto"></a-text>
-      <a-plane position="0.21 0.03 0.01" width="0.58" height="0.005" color="#334155"></a-plane>
-
-      <a-entity position="0.00 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://wa.me/62895622500282', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-wa" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://wa.me/62895622500282', '_blank')"></a-image>
-        <a-text value="WhatsApp" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <a-entity position="0.21 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('https://www.linkedin.com/in/mraihanfirdausk/', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-linkedin" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('https://www.linkedin.com/in/mraihanfirdausk/', '_blank')"></a-image>
-        <a-text value="LinkedIn" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-
-      <a-entity position="0.42 -0.13 0.02">
-        <a-plane class="clickable" width="0.175" height="0.20" color="#1e293b" onclick="window.open('./cv-raihan.pdf', '_blank')"></a-plane>
-        <a-image class="clickable" src="#btn-cv" position="0 0.025 0.01" width="0.08" height="0.08" onclick="window.open('./cv-raihan.pdf', '_blank')"></a-image>
-        <a-text value="Lihat CV" position="0 -0.055 0.01" color="#e2e8f0" align="center" width="0.62"></a-text>
-      </a-entity>
-    </a-entity>
-
+    <!-- Kartu tiap anggota dibuat otomatis oleh script di bawah dari array MEMBERS -->
   </a-scene>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =====================================================================
+       DATA ANGGOTA
+       Urutan array = targetIndex di targets.mind (JANGAN diubah urutannya).
+       - skills : chip keahlian (kosongkan [] kalau tidak ingin tampil)
+       - bio    : kalimat singkat (maks 2 baris), kosongkan '' kalau tidak ada
+       - email  : isi alamat email, tombol Email otomatis muncul kalau diisi
+       - links  : type = 'wa' | 'linkedin' | 'instagram' | 'cv'
+       ===================================================================== */
+    var MEMBERS = [
+      {
+        name: 'Alifa Gustia Rahmi',
+        role: 'UI/UX Designer',
+        photo: './foto-alifa.png',
+        bio: '',
+        skills: ['UI Design', 'UX Research', 'Prototyping'],
+        email: '',
+        links: [
+          { type: 'wa', url: 'https://wa.me/6281998341269' },
+          { type: 'linkedin', url: 'https://www.linkedin.com/in/alifa-gustia-rahmi-804654270/' },
+          { type: 'cv', url: './cv-alifa.pdf' }
+        ]
+      },
+      {
+        name: 'Aura Alima Thufailah',
+        role: 'UI/UX Designer',
+        photo: './foto-aura.JPEG',
+        bio: '',
+        skills: ['UI Design', 'UX Research', 'Prototyping'],
+        email: '',
+        links: [
+          { type: 'wa', url: 'https://wa.me/6281111160365' },
+          { type: 'instagram', url: 'https://www.instagram.com/auraathflh?obrf=NDNqb21tOXBka3F3' },
+          { type: 'cv', url: './cv-aura.pdf' }
+        ]
+      },
+      {
+        name: 'Fiki Haryono',
+        role: 'UI/UX Designer',
+        photo: './foto-fiki.jpeg',
+        bio: '',
+        skills: ['UI Design', 'UX Research', 'Prototyping'],
+        email: '',
+        links: [
+          { type: 'wa', url: 'https://wa.me/6285794345930' },
+          { type: 'instagram', url: 'https://www.instagram.com/fikihryn_?rpxt=OXJzYzc5Nzc3bHA3' },
+          { type: 'cv', url: './cv-fiki.pdf' }
+        ]
+      },
+      {
+        name: 'Piki Alpian',
+        role: 'UI/UX Designer',
+        photo: './foto-piki.jpeg',
+        bio: '',
+        skills: ['UI Design', 'UX Research', 'Prototyping'],
+        email: '',
+        links: [
+          { type: 'wa', url: 'https://wa.me/6285793630448' },
+          { type: 'linkedin', url: 'https://www.linkedin.com/in/pikialpian/' },
+          { type: 'cv', url: './cv-piki.pdf' }
+        ]
+      },
+      {
+        name: 'M. Raihan Firdaus K.',
+        role: 'UI/UX Designer',
+        photo: './foto-raihan.png',
+        bio: '',
+        skills: ['UI Design', 'UX Research', 'Prototyping'],
+        email: '',
+        links: [
+          { type: 'wa', url: 'https://wa.me/62895622500282' },
+          { type: 'linkedin', url: 'https://www.linkedin.com/in/mraihanfirdausk/' },
+          { type: 'cv', url: './cv-raihan.pdf' }
+        ]
+      }
+    ];
+
+    /* =====================================================================
+       GAMBAR (CANVAS) -- semua tampilan kartu digambar dengan canvas 2D
+       lalu dijadikan tekstur. Bagian ini sengaja tidak memakai DOM
+       supaya mudah diuji.
+       ===================================================================== */
+    /* DRAW-BEGIN */
+    var FONT = '"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    var TAU = Math.PI * 2;
+
+    // Ukuran kartu di dunia AR (target MindAR selebar 1 unit) dan resolusi tekstur
+    var CARD_W = 1.15, CARD_H = 0.65, PX = 1200;
+    var CARD_PX_W = Math.round(CARD_W * PX), CARD_PX_H = Math.round(CARD_H * PX);
+
+    // Ikon: Feather Icons (MIT), kotak 24x24, digambar sebagai garis
+    var ICON = {
+      phone: ['M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'],
+      linkedin: ['M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z', 'M2 9h4v12H2z', 'M4 2a2 2 0 0 1 0 4 2 2 0 0 1 0-4z'],
+      instagram: ['M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5z', 'M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z', 'M17.5 6.5h.01'],
+      mail: ['M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z', 'M22 6l-10 7L2 6'],
+      file: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M16 13H8', 'M16 17H8', 'M10 9H8']
+    };
+
+    // Jenis tombol: label, ikon, warna lencana
+    var BTN = {
+      wa:        { label: 'WhatsApp',  icon: 'phone',     colors: ['#34d399', '#16a34a'] },
+      linkedin:  { label: 'LinkedIn',  icon: 'linkedin',  colors: ['#38bdf8', '#0a66c2'] },
+      instagram: { label: 'Instagram', icon: 'instagram', colors: ['#f58529', '#dd2a7b', '#8134af'] },
+      email:     { label: 'Email',     icon: 'mail',      colors: ['#fbbf24', '#d97706'] },
+      cv:        { label: 'Lihat CV',  icon: 'file',      colors: ['#a78bfa', '#7c3aed'] }
+    };
+
+    function roundRect(ctx, x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // Kecilkan font sampai teks muat di lebar tertentu
+    function fitFont(ctx, text, weight, size, minSize, maxW) {
+      ctx.font = weight + ' ' + size + 'px ' + FONT;
+      while (ctx.measureText(text).width > maxW && size > minSize) {
+        size -= 1;
+        ctx.font = weight + ' ' + size + 'px ' + FONT;
+      }
+      return size;
+    }
+
+    // Pecah teks jadi baris (maks maxLines), baris terakhir diberi "..." kalau terpotong
+    function wrapLines(ctx, text, maxW, maxLines) {
+      var words = String(text).split(/\s+/).filter(Boolean);
+      var lines = [], line = '';
+      for (var i = 0; i < words.length; i++) {
+        var test = line ? line + ' ' + words[i] : words[i];
+        if (ctx.measureText(test).width <= maxW || !line) {
+          line = test;
+        } else {
+          lines.push(line);
+          line = words[i];
+        }
+      }
+      if (line) lines.push(line);
+      if (lines.length > maxLines) {
+        lines = lines.slice(0, maxLines);
+        var last = lines[maxLines - 1];
+        while (last.length > 1 && ctx.measureText(last + '...').width > maxW) last = last.slice(0, -1);
+        lines[maxLines - 1] = last + '...';
+      }
+      return lines;
+    }
+
+    function drawIcon(ctx, name, cx, cy, size, color, lineWidth) {
+      var paths = ICON[name];
+      ctx.save();
+      ctx.translate(cx - size / 2, cy - size / 2);
+      ctx.scale(size / 24, size / 24);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth || 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (var i = 0; i < paths.length; i++) ctx.stroke(new Path2D(paths[i]));
+      ctx.restore();
+    }
+
+    /* ---------- Kartu utama (kaca) ---------- */
+    function drawCard(ctx, W, H, m) {
+      ctx.clearRect(0, 0, W, H);
+      var inset = 22, R = 64, g;
+
+      // dasar kaca + bayangan
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 36;
+      ctx.shadowOffsetY = 10;
+      g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, 'rgba(30,41,59,0.88)');
+      g.addColorStop(1, 'rgba(15,23,42,0.82)');
+      ctx.fillStyle = g;
+      roundRect(ctx, inset, inset, W - inset * 2, H - inset * 2, R);
+      ctx.fill();
+      ctx.restore();
+
+      // cahaya warna + kilau kaca (dipotong mengikuti sudut kartu)
+      ctx.save();
+      roundRect(ctx, inset, inset, W - inset * 2, H - inset * 2, R);
+      ctx.clip();
+      g = ctx.createRadialGradient(170, 80, 0, 170, 80, 580);
+      g.addColorStop(0, 'rgba(56,189,248,0.34)');
+      g.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      g = ctx.createRadialGradient(W - 110, H - 40, 0, W - 110, H - 40, 620);
+      g.addColorStop(0, 'rgba(167,139,250,0.32)');
+      g.addColorStop(1, 'rgba(167,139,250,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      g = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+      g.addColorStop(0, 'rgba(255,255,255,0.14)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+
+      // garis tepi kaca
+      g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, 'rgba(255,255,255,0.60)');
+      g.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+      g.addColorStop(1, 'rgba(125,211,252,0.45)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 3;
+      roundRect(ctx, inset + 1.5, inset + 1.5, W - inset * 2 - 3, H - inset * 2 - 3, R);
+      ctx.stroke();
+
+      // ---- teks (kolom kanan foto) ----
+      var x0 = 520, maxW = W - 64 - x0;
+      var skills = (m.skills || []).slice(0, 6);
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left';
+
+      var nameSize = fitFont(ctx, m.name, 800, 58, 34, maxW);
+      var pillH = 54;
+
+      var bioLines = [];
+      if (m.bio) {
+        ctx.font = '500 27px ' + FONT;
+        bioLines = wrapLines(ctx, m.bio, maxW, 2);
+      }
+
+      // susun chip ke baris (maks 2 baris)
+      var chipH = 46, chipGap = 12, rows = [[]], rx = 0;
+      ctx.font = '600 22px ' + FONT;
+      for (var i = 0; i < skills.length; i++) {
+        var cw = ctx.measureText(skills[i]).width + 40;
+        if (rx + cw > maxW && rows[rows.length - 1].length) {
+          if (rows.length === 2) break;
+          rows.push([]);
+          rx = 0;
+        }
+        rows[rows.length - 1].push({ t: skills[i], w: cw });
+        rx += cw + chipGap;
+      }
+      var chipRows = rows[0].length ? rows.length : 0;
+
+      // tinggi blok -> ditengahkan terhadap foto
+      var blockH = nameSize + 24 + pillH;
+      if (bioLines.length) blockH += 20 + bioLines.length * 38;
+      if (chipRows) blockH += 28 + chipRows * chipH + (chipRows - 1) * chipGap;
+      var top = Math.max(84, 290 - blockH / 2);
+
+      var y = top;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 ' + nameSize + 'px ' + FONT;
+      ctx.fillText(m.name, x0, y + nameSize * 0.82);
+      y += nameSize + 24;
+
+      // pil jabatan
+      ctx.font = '700 25px ' + FONT;
+      var rw = ctx.measureText(m.role).width + 46;
+      roundRect(ctx, x0, y, rw, pillH, pillH / 2);
+      ctx.fillStyle = 'rgba(56,189,248,0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(125,211,252,0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(m.role, x0 + 23, y + pillH / 2 + 1);
+      ctx.textBaseline = 'alphabetic';
+      y += pillH;
+
+      if (bioLines.length) {
+        y += 20;
+        ctx.font = '500 27px ' + FONT;
+        ctx.fillStyle = 'rgba(226,232,240,0.88)';
+        for (var b = 0; b < bioLines.length; b++) {
+          ctx.fillText(bioLines[b], x0, y + 28);
+          y += 38;
+        }
+      }
+
+      if (chipRows) {
+        y += 28;
+        ctx.font = '600 22px ' + FONT;
+        for (var r = 0; r < chipRows; r++) {
+          var cx = x0;
+          for (var c = 0; c < rows[r].length; c++) {
+            var chip = rows[r][c];
+            roundRect(ctx, cx, y, chip.w, chipH, chipH / 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.10)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(chip.t, cx + 20, y + chipH / 2 + 1);
+            ctx.textBaseline = 'alphabetic';
+            cx += chip.w + chipGap;
+          }
+          y += chipH + chipGap;
+        }
+      }
+
+      // garis pemisah di atas tombol
+      g = ctx.createLinearGradient(64, 0, W - 64, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.30)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(64, 556, W - 128, 2);
+    }
+
+    /* ---------- Tombol kaca berbentuk pil ---------- */
+    // Lebar area teks label di dalam tombol
+    function labelWidth(W, H) {
+      return W - (H * 0.5 + 2 + H * 0.31 + H * 0.17) - H * 0.28;
+    }
+
+    // Ukuran huruf yang muat untuk SEMUA label di satu baris, supaya seragam
+    function commonLabelSize(ctx, types, W, H) {
+      var size = Math.round(H * 0.27);
+      for (var i = 0; i < types.length; i++) {
+        size = Math.min(size, fitFont(ctx, BTN[types[i]].label, 700, size, 12, labelWidth(W, H)));
+      }
+      return size;
+    }
+    function drawButton(ctx, W, H, type, labelSize) {
+      var def = BTN[type], g, i;
+      ctx.clearRect(0, 0, W, H);
+      var pad = 4, rad = (H - pad * 2) / 2;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = 'rgba(15,23,42,0.80)';
+      roundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, rad);
+      ctx.fill();
+      ctx.restore();
+
+      g = ctx.createLinearGradient(0, 0, W, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0.22)');
+      g.addColorStop(1, 'rgba(255,255,255,0.07)');
+      ctx.fillStyle = g;
+      roundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, rad);
+      ctx.fill();
+
+      g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, 'rgba(255,255,255,0.55)');
+      g.addColorStop(1, 'rgba(255,255,255,0.12)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, pad + 1, pad + 1, W - pad * 2 - 2, H - pad * 2 - 2, rad - 1);
+      ctx.stroke();
+
+      // lencana ikon
+      var br = H * 0.31, bx = H * 0.5 + 2, by = H / 2;
+      g = ctx.createLinearGradient(bx - br, by - br, bx + br, by + br);
+      for (i = 0; i < def.colors.length; i++) g.addColorStop(def.colors.length === 1 ? 0 : i / (def.colors.length - 1), def.colors[i]);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, TAU);
+      ctx.fill();
+      drawIcon(ctx, def.icon, bx, by, br * 1.15, '#ffffff', 2.1);
+
+      // label
+      var lx = bx + br + H * 0.17, lw = labelWidth(W, H);
+      var fs = labelSize || fitFont(ctx, def.label, 700, Math.round(H * 0.27), 12, lw);
+      ctx.font = '700 ' + fs + 'px ' + FONT;
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(def.label, lx, by + 1);
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    /* ---------- Foto bulat (cover-fit) ---------- */
+    function drawPhoto(ctx, S, img, name) {
+      ctx.clearRect(0, 0, S, S);
+      var c = S / 2, r = S / 2 - 6;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, TAU);
+      ctx.clip();
+      if (img && img.width && img.height) {
+        var s = Math.max(S / img.width, S / img.height);
+        var w = img.width * s, h = img.height * s;
+        ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+      } else {
+        var g = ctx.createLinearGradient(0, 0, S, S);
+        g.addColorStop(0, '#38bdf8');
+        g.addColorStop(1, '#a78bfa');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, S, S);
+        var ini = String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(function (s) { return s[0]; }).join('').toUpperCase();
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.font = '800 ' + Math.round(S * 0.36) + 'px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ini, c, c + 4);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, TAU);
+      ctx.stroke();
+    }
+
+    /* ---------- Cincin berputar di sekeliling foto ---------- */
+    function drawRing(ctx, S) {
+      ctx.clearRect(0, 0, S, S);
+      var c = S / 2, r = S / 2 - 18;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, TAU);
+      ctx.stroke();
+
+      var g = ctx.createLinearGradient(0, 0, S, S);
+      g.addColorStop(0, '#38bdf8');
+      g.addColorStop(1, '#a78bfa');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 11;
+      ctx.shadowColor = 'rgba(56,189,248,0.9)';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(c, c, r, -0.35, 1.05);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(c, c, r, Math.PI - 0.35, Math.PI + 1.05);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    /* DRAW-END */
+
+    /* =====================================================================
+       KOMPONEN A-FRAME
+       ===================================================================== */
+    var THREE = AFRAME.THREE;
+    var CANVAS = {};   // key -> elemen canvas
+    var TEXTURE = {};  // key -> THREE.CanvasTexture
+
+    function getCanvas(key, w, h) {
+      if (!CANVAS[key]) {
+        var c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        CANVAS[key] = c;
+      }
+      return CANVAS[key];
+    }
+
+    function touch(key) {
+      if (TEXTURE[key]) TEXTURE[key].needsUpdate = true;
+    }
+
+    // Bidang datar bertekstur canvas (transparan)
+    AFRAME.registerComponent('canvas-plane', {
+      schema: {
+        key: { type: 'string' },
+        width: { default: 1 },
+        height: { default: 1 },
+        order: { default: 1 }
+      },
+      init: function () {
+        var d = this.data;
+        var tex = new THREE.CanvasTexture(CANVAS[d.key]);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        var mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+          toneMapped: false
+        });
+        var mesh = new THREE.Mesh(new THREE.PlaneGeometry(d.width, d.height), mat);
+        mesh.renderOrder = d.order;
+        this.el.setObject3D('mesh', mesh);
+        TEXTURE[d.key] = tex;
+      },
+      remove: function () {
+        this.el.removeObject3D('mesh');
+      }
+    });
+
+    // Efek saat kartu terdeteksi: elemen bertanda data-pop muncul bergantian
+    var found = {};
+    function updateStatus() {
+      var names = Object.keys(found).filter(function (n) { return found[n]; });
+      var any = names.length > 0;
+      document.body.classList.toggle('found', any);
+      document.getElementById('statusMain').textContent = any ? 'Kartu terdeteksi' : 'Arahkan kamera ke Kartu Nama';
+      document.getElementById('statusSub').textContent = any
+        ? names[0] + ' · ketuk ikon untuk membuka'
+        : 'Pastikan kartu terlihat jelas dan cukup cahaya';
+    }
+
+    AFRAME.registerComponent('card-fx', {
+      schema: { name: { type: 'string' } },
+      init: function () {
+        var el = this.el, name = this.data.name;
+
+        el.addEventListener('targetFound', function () {
+          var items = el.querySelectorAll('[data-pop]');
+          for (var i = 0; i < items.length; i++) {
+            (function (it) {
+              var delay = parseInt(it.getAttribute('data-pop'), 10) || 0;
+              it.removeAttribute('animation__pop');
+              it.object3D.scale.set(0.001, 0.001, 0.001);
+              clearTimeout(it._popTimer);
+              it._popTimer = setTimeout(function () {
+                it.setAttribute('animation__pop', {
+                  property: 'scale',
+                  from: '0.001 0.001 0.001',
+                  to: '1 1 1',
+                  dur: 560,
+                  easing: 'easeOutBack'
+                });
+              }, delay);
+            })(items[i]);
+          }
+          found[name] = true;
+          updateStatus();
+        });
+
+        el.addEventListener('targetLost', function () {
+          found[name] = false;
+          updateStatus();
+        });
+      }
+    });
+
+    /* =====================================================================
+       BANGUN SCENE
+       ===================================================================== */
+    function mk(tag, attrs) {
+      var e = document.createElement(tag);
+      for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+      return e;
+    }
+
+    function openLink(url) {
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+      if (/^mailto:/i.test(url)) window.location.href = url;
+      else window.open(url, '_blank');
+    }
+
+    var BTN_Y = -0.235, BTN_H = 0.1, BTN_GAP = 0.03, BTN_ROW_W = 1.02, BTN_RES = 1400;
+    var PHOTO_POS = { x: -0.36, y: 0.105, z: 0.02 };
+    var PHOTO_PX = 512;
+    var IMAGES = [];
+
+    function listButtons(m) {
+      var list = [], i;
+      for (i = 0; i < m.links.length; i++) if (m.links[i].type !== 'cv' && BTN[m.links[i].type]) list.push(m.links[i]);
+      if (m.email) list.push({ type: 'email', url: 'mailto:' + m.email });
+      for (i = 0; i < m.links.length; i++) if (m.links[i].type === 'cv') list.push(m.links[i]);
+      return list;
+    }
+
+    function renderMember(i) {
+      var m = MEMBERS[i];
+      drawCard(getCanvas('card' + i, CARD_PX_W, CARD_PX_H).getContext('2d'), CARD_PX_W, CARD_PX_H, m);
+      drawPhoto(getCanvas('photo' + i, PHOTO_PX, PHOTO_PX).getContext('2d'), PHOTO_PX, IMAGES[i], m.name);
+      drawRing(getCanvas('ring' + i, PHOTO_PX, PHOTO_PX).getContext('2d'), PHOTO_PX);
+      var list = listButtons(m);
+      var bw = Math.min(0.34, (BTN_ROW_W - (list.length - 1) * BTN_GAP) / list.length);
+      var cw = Math.round(bw * BTN_RES), ch = Math.round(BTN_H * BTN_RES);
+      var types = list.map(function (b) { return b.type; });
+      var labelSize = commonLabelSize(getCanvas('btn' + i + '_0', cw, ch).getContext('2d'), types, cw, ch);
+      list.forEach(function (b, k) {
+        drawButton(getCanvas('btn' + i + '_' + k, cw, ch).getContext('2d'), cw, ch, b.type, labelSize);
+      });
+      touch('card' + i); touch('photo' + i); touch('ring' + i);
+      listButtons(m).forEach(function (b, k) { touch('btn' + i + '_' + k); });
+    }
+
+    function buildMember(scene, i) {
+      var m = MEMBERS[i];
+      renderMember(i);
+
+      var target = mk('a-entity', { 'mindar-image-target': 'targetIndex: ' + i });
+      target.setAttribute('card-fx', { name: m.name });
+
+      // kartu kaca
+      var card = mk('a-entity', { position: '0 0 0', 'data-pop': '0' });
+      card.setAttribute('canvas-plane', { key: 'card' + i, width: CARD_W, height: CARD_H, order: 1 });
+      target.appendChild(card);
+
+      // foto + cincin (melayang naik-turun)
+      var pos = PHOTO_POS;
+      var grp = mk('a-entity', { position: pos.x + ' ' + pos.y + ' ' + pos.z, 'data-pop': '130' });
+      grp.setAttribute('animation__float',
+        'property: position; from: ' + pos.x + ' ' + (pos.y - 0.012) + ' ' + pos.z +
+        '; to: ' + pos.x + ' ' + (pos.y + 0.014) + ' ' + pos.z +
+        '; dir: alternate; dur: 1800; easing: easeInOutSine; loop: true');
+      var ring = mk('a-entity', { position: '0 0 0' });
+      ring.setAttribute('canvas-plane', { key: 'ring' + i, width: 0.385, height: 0.385, order: 2 });
+      ring.setAttribute('animation__spin', 'property: rotation; to: 0 0 -360; dur: 9000; easing: linear; loop: true');
+      var photo = mk('a-entity', { position: '0 0 0.004' });
+      photo.setAttribute('canvas-plane', { key: 'photo' + i, width: 0.335, height: 0.335, order: 3 });
+      grp.appendChild(ring);
+      grp.appendChild(photo);
+      target.appendChild(grp);
+
+      // tombol
+      var buttons = listButtons(m), n = buttons.length;
+      var w = Math.min(0.34, (BTN_ROW_W - (n - 1) * BTN_GAP) / n);
+      var totalW = n * w + (n - 1) * BTN_GAP;
+      buttons.forEach(function (b, k) {
+        var x = -totalW / 2 + w / 2 + k * (w + BTN_GAP);
+        var wrap = mk('a-entity', { position: x.toFixed(4) + ' ' + BTN_Y + ' 0.03', 'data-pop': String(330 + k * 100) });
+        var btn = mk('a-entity', { 'class': 'clickable' });
+        btn.setAttribute('canvas-plane', { key: 'btn' + i + '_' + k, width: w, height: BTN_H, order: 4 });
+        btn.setAttribute('animation__press', 'property: scale; to: 0.9 0.9 0.9; dur: 90; easing: easeOutQuad; startEvents: mousedown');
+        btn.setAttribute('animation__release', 'property: scale; to: 1 1 1; dur: 220; easing: easeOutBack; startEvents: mouseup, mouseleave');
+        btn.addEventListener('click', function () {
+          if (!target.object3D.visible) return;
+          openLink(b.url);
+        });
+        wrap.appendChild(btn);
+        target.appendChild(wrap);
+      });
+
+      scene.appendChild(target);
+    }
+
+    var sceneEl = document.querySelector('a-scene');
+    for (var i = 0; i < MEMBERS.length; i++) buildMember(sceneEl, i);
+
+    // Muat foto, lalu gambar ulang kartu bersangkutan
+    MEMBERS.forEach(function (m, i) {
+      var img = new Image();
+      img.onload = function () {
+        IMAGES[i] = img;
+        drawPhoto(getCanvas('photo' + i, PHOTO_PX, PHOTO_PX).getContext('2d'), PHOTO_PX, img, m.name);
+        touch('photo' + i);
+      };
+      img.src = m.photo;
+    });
+
+    // Gambar ulang setelah font Plus Jakarta Sans siap
+    if (document.fonts && document.fonts.load) {
+      Promise.all(['500', '600', '700', '800'].map(function (w) {
+        return document.fonts.load(w + ' 32px "Plus Jakarta Sans"');
+      })).then(function () {
+        for (var i = 0; i < MEMBERS.length; i++) renderMember(i);
+      }).catch(function () {});
+    }
+
+    /* =====================================================================
+       LOADING & ERROR
+       ===================================================================== */
+    var loader = document.getElementById('loader');
+
+    function showError(title, text) {
+      document.getElementById('loaderTitle').textContent = title;
+      document.getElementById('loaderText').textContent = text;
+      loader.classList.remove('hide');
+      loader.classList.add('error');
+    }
+
+    function hasWebGL() {
+      try {
+        var c = document.createElement('canvas');
+        return !!(c.getContext('webgl2') || c.getContext('webgl'));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    if (!hasWebGL()) {
+      showError('WebGL tidak aktif',
+        'Aktifkan akselerasi hardware di pengaturan browser (Settings > System), perbarui driver grafis, atau coba browser lain.');
+    }
+
+    sceneEl.addEventListener('arReady', function () {
+      loader.classList.add('hide');
+    });
+
+    sceneEl.addEventListener('arError', function () {
+      showError('Kamera tidak dapat diakses',
+        'Izinkan akses kamera pada browser lalu muat ulang. Buka lewat HTTPS atau localhost, dan pastikan kamera tidak dipakai aplikasi lain.');
+    });
+  })();
+  </script>
 </body>
 </html>
